@@ -1,0 +1,14 @@
+# Minimal Argo CD values for a local kind demo
+configs:
+  params:
+    server.insecure: true   # serve UI over plain HTTP (demo only)
+
+server:
+  service:
+    type: NodePort
+    nodePortHttp: 30080
+
+dex:
+  enabled: false
+notifications:
+  enabled: false
