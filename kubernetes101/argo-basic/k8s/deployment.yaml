@@ -16,8 +16,8 @@ spec:
         app: nginx-demo
     spec:
       containers:
-        - name: nginx
-          image: nginx:latest
+        - name: httpd
+          image: httpd:2.4-alpine
           ports:
             - containerPort: 80
           resources:
