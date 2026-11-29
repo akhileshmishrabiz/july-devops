@@ -18,7 +18,7 @@ spec:
       containers:
         - name: httpd
           # image: httpd:2.4-alpine
-          image: livingdevopswithakhilesh/devopsdozo-frontend:ae4ffbe5d95e0e345b4e4c60e49ec7f210e58924
+          image: docker.io/livingdevopswithakhilesh/devopsdozo-frontend:ae4ffbe5d95e0e345b4e4c60e49ec7f210e58924
           ports:
             - containerPort: 80
           resources:

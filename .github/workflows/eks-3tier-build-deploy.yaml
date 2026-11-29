@@ -48,7 +48,7 @@ jobs:
     contents: write
   env:
     MANIFEST: kubernetes101/argo-basic/k8s/deployment.yaml
-    FRONTEND_IMAGE: livingdevopswithakhilesh/devopsdozo-frontend:${{ github.sha }}
+    FRONTEND_IMAGE: docker.io/livingdevopswithakhilesh/devopsdozo-frontend:${{ github.sha }}
   steps:
     - name: checkout code
       uses: actions/checkout@v3
