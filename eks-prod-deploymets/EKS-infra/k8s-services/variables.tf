@@ -9,3 +9,16 @@ variable "awsloadbalancercontroller_sa" {
 variable "environmenmt" {
   default = "dev"
 }
+
+
+variable "if_argocd_needed" {
+  description = "if argocd is needed then true else false"
+}
+
+variable "argocd_namespace" {
+  default = "argocd"
+}
+
+variable "domain_name" {
+  default = "livingdevops.org"
+}

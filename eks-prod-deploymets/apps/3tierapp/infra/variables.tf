@@ -9,3 +9,15 @@ variable "domain_name" {
 variable "alb_group_name" {
   default = "julybatch"
 }
+
+variable "is_argo_app" {
+  default = true
+}
+
+variable "argo_endpoint" {
+  default = "devopsdozo"
+}
+
+variable "environmenmt" {
+  default = "dev"
+}
