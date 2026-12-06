@@ -7,7 +7,7 @@ locals {
   app_host =var.environment == "prod" ? "${var.app_namespace}.${var.domain_name}" : "${var.environment}-${var.app_namespace}.${var.domain_name}"
 
   ingress_name   = "${var.environment}-${var.app_namespace}-ingress"
-  alb_group_name = "${var.environment}-${var.alb_group_name}"
+  alb_group_name = "${var.environment}-julybatch-k8s"
 
   common_tags = {
     Environment = var.environment

@@ -2,7 +2,7 @@
 
 # argocd.dev.domian.com
 locals {
-  alb_group_name = "julybatch-k8s"
+  alb_group_name = "${var.environmenmt}-julybatch-k8s"
   subdomain      = "argocd.${var.environmenmt}"
 }
 
