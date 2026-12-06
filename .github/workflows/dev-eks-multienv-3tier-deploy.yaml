@@ -66,8 +66,11 @@ jobs:
   permissions:
     contents: write
   steps:
-    - name: checkout code
+    - name: checkout argo branch
       uses: actions/checkout@v4
+      with:
+        ref: ${{ env.ARGO_BRANCH }}
+        fetch-depth: 0
 
     - name: update backend and frontend images in manifests
       run: |
@@ -87,6 +90,12 @@ jobs:
           echo "No changes to commit"
           exit 0
         fi
-        git commit -m "Update ${ENVIRONMENT} images to ${{ github.sha }} [skip ci]"
-        # argo-<env> branch is owned by CI: it is always <source branch> + image bump
-        git push --force origin HEAD:refs/heads/${ARGO_BRANCH}
+        git commit -m "Update ${ENVIRONMENT} backend/frontend images to ${{ github.sha }} [skip ci]"
+        # retry with rebase in case another run pushed to the argo branch meanwhile
+        for i in 1 2 3; do
+          if git push origin HEAD:refs/heads/${ARGO_BRANCH}; then
+            exit 0
+          fi
+          git pull --rebase origin ${ARGO_BRANCH}
+        done
+        echo "Failed to push to ${ARGO_BRANCH}" && exit 1
