@@ -1,0 +1,92 @@
+name: prod 3tier app deploy to EKS
+
+on:
+  # push
+  workflow_dispatch
+
+env:
+  ENVIRONMENT: prod
+  AWS_REGION: ap-south-1
+  # ECR repos created by eks-prod-deploymets/apps/3tierapp/infra-3tier-for-multi-env-lab (ecr.tf)
+  # name = "<environment>-<project>-<service>"
+  ECR_REGISTRY: 879381241087.dkr.ecr.ap-south-1.amazonaws.com
+  REPO_PREFIX: prod-novbatch26
+  # ArgoCD app (argoapp.tf) syncs this path from branch argo-<environment>
+  MANIFEST_DIR: eks-prod-deploymets/apps/3tierapp/k8s
+  ARGO_BRANCH: argo-prod
+
+jobs:
+ build:
+  runs-on: ubuntu-latest
+  strategy:
+      matrix:
+        services:
+          - name: backend
+            path: eks-prod-deploymets/apps/3tierapp/app/backend
+          - name: frontend
+            path: eks-prod-deploymets/apps/3tierapp/app/frontend
+
+  steps:
+    - name: checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up QEMU
+      uses: docker/setup-qemu-action@v3
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    # aws creds and ecr login
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: ${{ env.AWS_REGION }}
+
+    - name: Login to ECR
+      uses: aws-actions/amazon-ecr-login@v2
+
+    - name: build docker image
+      env:
+        IMAGE: ${{ env.ECR_REGISTRY }}/${{ env.REPO_PREFIX }}-${{ matrix.services.name }}
+      run: |
+        cd ${{ matrix.services.path }}
+        # ECR needs image-manifest=true,oci-mediatypes=true for registry cache
+        docker buildx build --platform linux/amd64,linux/arm64 --push \
+          --cache-from type=registry,ref=${IMAGE}:buildcache \
+          --cache-to type=registry,ref=${IMAGE}:buildcache,mode=max,image-manifest=true,oci-mediatypes=true \
+          -t ${IMAGE}:${{ github.sha }} \
+          -t ${IMAGE}:latest .
+
+
+ deploy:
+  runs-on: ubuntu-latest
+  needs: build
+  permissions:
+    contents: write
+  steps:
+    - name: checkout code
+      uses: actions/checkout@v4
+
+    - name: update backend and frontend images in manifests
+      run: |
+        for svc in backend frontend; do
+          f="${MANIFEST_DIR}/${svc}.yaml"
+          # only replace the app container image (ECR one), not init containers
+          sed -i -E "s|^([[:space:]]*)image:[[:space:]]*[0-9]+\.dkr\.ecr\.[^[:space:]]*-${svc}:.*|\1image: ${ECR_REGISTRY}/${REPO_PREFIX}-${svc}:${{ github.sha }}|" "$f"
+          grep -n "image:" "$f"
+        done
+
+    - name: commit and push manifest change to argo branch
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "github-actions[bot]@users.noreply.github.com"
+        git add "${MANIFEST_DIR}"
+        if git diff --cached --quiet; then
+          echo "No changes to commit"
+          exit 0
+        fi
+        git commit -m "Update ${ENVIRONMENT} images to ${{ github.sha }} [skip ci]"
+        # argo-<env> branch is owned by CI: it is always <source branch> + image bump
+        git push --force origin HEAD:refs/heads/${ARGO_BRANCH}

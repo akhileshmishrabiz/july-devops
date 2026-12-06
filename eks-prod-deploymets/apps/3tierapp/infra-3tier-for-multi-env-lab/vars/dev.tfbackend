@@ -1,0 +1,9 @@
+# Backend configuration for prod environment
+
+bucket       = "state-bucket-879381241087"
+key          = "nov26k8s/3tiermulti/dev/terraform.tfstate"
+region       = "ap-south-1"
+encrypt      = true
+use_lockfile = true
+
+

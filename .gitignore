@@ -222,6 +222,8 @@ __marimo__/
 .terraform.lock.hcl
 *.tfstate
 *.tfstate.*
+.terraform*/
+
 
 
 .toffee/
