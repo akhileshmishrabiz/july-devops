@@ -44,7 +44,7 @@ spec:
               memory: 32Mi
       containers:
         - name: frontend
-          image: 879381241087.dkr.ecr.ap-south-1.amazonaws.com/novbatch26-frontend:1.0
+          image: 879381241087.dkr.ecr.ap-south-1.amazonaws.com/dev-novbatch26-frontend:f2f1e6c5f243ee78a64d0a0864880209a21adf29
           imagePullPolicy: Always
           env:
             - name: BACKEND_URL

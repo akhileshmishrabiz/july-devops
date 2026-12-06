@@ -67,7 +67,7 @@ spec:
               memory: 128Mi
       containers:
         - name: backend
-          image: 879381241087.dkr.ecr.ap-south-1.amazonaws.com/novbatch26-backend:1.0
+          image: 879381241087.dkr.ecr.ap-south-1.amazonaws.com/dev-novbatch26-backend:f2f1e6c5f243ee78a64d0a0864880209a21adf29
           imagePullPolicy: Always
           command:
             - /bin/bash
