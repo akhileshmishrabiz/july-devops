@@ -1,8 +1,9 @@
 # ArgoCD — deployed on dev only (see locals.deploy_argocd). Prod connects to dev ArgoCD.
 
+# argocd.dev.domian.com
 locals {
-  alb_group_name = "julybatch"
-  subdomain   = "${var.environmenmt}-argocd"
+  alb_group_name = "julybatch-k8s"
+  subdomain      = "argocd.${var.environmenmt}"
 }
 
 
@@ -17,14 +18,19 @@ resource "kubernetes_namespace_v1" "argocd" {
 
 resource "helm_release" "argocd" {
   count = var.if_argocd_needed ? 1 : 0
+  # count = var.environmenmt == "dev" : 1:0
 
-  name       = "argocd"
+  name       = "${var.environmenmt}-argocd"
   repository = "https://argoproj.github.io/argo-helm"
   chart      = "argo-cd"
   version    = "7.7.16"
   namespace  = kubernetes_namespace_v1.argocd[0].metadata[0].name
 
   set = [
+    {
+      name  = "fullnameOverride"
+      value = "argocd"
+    },
     {
       name  = "server.service.type"
       value = "ClusterIP"
@@ -47,7 +53,7 @@ resource "kubernetes_ingress_v1" "argocd_ingress_tls" {
       "alb.ingress.kubernetes.io/target-type"              = "ip"
       "alb.ingress.kubernetes.io/listen-ports"             = "[{\"HTTP\": 80}, {\"HTTPS\": 443}]"
       "alb.ingress.kubernetes.io/ssl-redirect"             = "443"
-      "alb.ingress.kubernetes.io/certificate-arn"          = ""
+      "alb.ingress.kubernetes.io/certificate-arn"          = aws_acm_certificate_validation.argocd[0].certificate_arn
       "alb.ingress.kubernetes.io/healthcheck-path"         = "/"
       "alb.ingress.kubernetes.io/healthcheck-protocol"     = "HTTP"
       "alb.ingress.kubernetes.io/load-balancer-attributes" = "idle_timeout.timeout_seconds=60"
@@ -59,20 +65,23 @@ resource "kubernetes_ingress_v1" "argocd_ingress_tls" {
   depends_on = [
     kubernetes_namespace_v1.argocd[0],
     helm_release.argocd[0],
-    aws_acm_certificate_validation.app[0],
+    aws_acm_certificate_validation.argocd[0],
+    helm_release.aws_load_balancer_controller,
   ]
+
+  wait_for_load_balancer = true
 
   spec {
     ingress_class_name = "alb"
 
     tls {
       hosts = [
-        "argocd.${local.subdomain}.${var.domain_name}"
+        "${local.subdomain}.${var.domain_name}"
       ]
     }
 
     rule {
-      host = "argocd.${local.subdomain}.${var.domain_name}"
+      host = "${local.subdomain}.${var.domain_name}"
 
       http {
         path {
@@ -101,24 +110,25 @@ data "aws_route53_zone" "main" {
 
 # Create the certificate
 
-resource "aws_acm_certificate" "app" {
+resource "aws_acm_certificate" "argocd" {
+  count             = var.if_argocd_needed ? 1 : 0
   domain_name       = "${local.subdomain}.${var.domain_name}"
   validation_method = "DNS"
 
   tags = {
-    Name = "${local.subdomain}-cert"
+    Name = "${local.subdomain}.${var.domain_name}-cert"
   }
 }
 
 # Create Route53 record for ACM certificate validation
 resource "aws_route53_record" "cert_validation" {
-  for_each = {
-    for dvo in aws_acm_certificate.app.domain_validation_options : dvo.domain_name => {
+  for_each = var.if_argocd_needed ? {
+    for dvo in aws_acm_certificate.argocd[0].domain_validation_options : dvo.domain_name => {
       name   = dvo.resource_record_name
       record = dvo.resource_record_value
       type   = dvo.resource_record_type
     }
-  }
+  } : {}
 
   allow_overwrite = true
   name            = each.value.name
@@ -129,38 +139,38 @@ resource "aws_route53_record" "cert_validation" {
 }
 
 # Validate the ACM certificate
-resource "aws_acm_certificate_validation" "app" {
-  certificate_arn         = aws_acm_certificate.app.arn
+resource "aws_acm_certificate_validation" "argocd" {
+  count                   = var.if_argocd_needed ? 1 : 0
+  certificate_arn         = aws_acm_certificate.argocd[0].arn
   validation_record_fqdns = [for record in aws_route53_record.cert_validation : record.fqdn]
 }
 
 
 output "alb_dns_name" {
-  value = kubernetes_ingress_v1.app_ingress_tls.status[0].load_balancer[0].ingress[0].hostname
+  value = var.if_argocd_needed ? kubernetes_ingress_v1.argocd_ingress_tls[0].status[0].load_balancer[0].ingress[0].hostname : null
 }
 
 # crete route 53 record app -> alb dns
 
-resource "aws_route53_record" "app" {
+resource "aws_route53_record" "argocd" {
+  count   = var.if_argocd_needed ? 1 : 0
   zone_id = data.aws_route53_zone.main.zone_id
-  name    = "${local.subdomain}.${var.domain_name}"
-  type    = "A"
+  # route to argocd subdomain "${local.subdomain}.${var.domain_name}"
+  name = "${local.subdomain}.${var.domain_name}"
+
+  type = "A"
 
   alias {
-    name                   = kubernetes_ingress_v1.app_ingress_tls.status[0].load_balancer[0].ingress[0].hostname
-    # name = data.aws_lb.ingress.dns_name
-    zone_id                = data.aws_lb.ingress.zone_id
+    name                   = kubernetes_ingress_v1.argocd_ingress_tls[0].status[0].load_balancer[0].ingress[0].hostname
+    zone_id                = data.aws_lb_hosted_zone_id.alb.id
     evaluate_target_health = true
   }
 }
 
 
 
-data "aws_lb" "ingress" {
-  tags = {
-    Name = "${local.subdomain}-ingress"
-    # kubernetes_ingress_v1.app_ingress_tls.name
-  }
-
-  depends_on = [kubernetes_ingress_v1.app_ingress_tls]
+# Canonical hosted zone ID for ALBs in this region (used for the alias record).
+# The ALB is shared via group.name, so looking it up by a per-ingress Name tag is unreliable.
+data "aws_lb_hosted_zone_id" "alb" {
+  load_balancer_type = "application"
 }
