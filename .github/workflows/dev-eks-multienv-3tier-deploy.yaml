@@ -1,8 +1,10 @@
 name: dev 3tier app deploy to EKS
 
 on:
-  # push
-  workflow_dispatch
+  # push:
+  #   branches:
+  #     - main
+  workflow_dispatch:
 
 env:
   ENVIRONMENT: dev

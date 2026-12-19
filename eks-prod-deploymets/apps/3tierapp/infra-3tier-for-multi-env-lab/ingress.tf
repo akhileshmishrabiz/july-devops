@@ -22,7 +22,7 @@ resource "kubernetes_ingress_v1" "app_ingress_tls" {
       "alb.ingress.kubernetes.io/load-balancer-attributes" = "idle_timeout.timeout_seconds=60"
 
       # Tags for the ALB
-      "alb.ingress.kubernetes.io/tags" = "Environment=${var.environment},ManagedBy=Terraform,Name=${local.ingress_name}"
+      "alb.ingress.kubernetes.io/tags" = "Environment=${var.environment},ManagedBy=Terraform"
 
       # ALB group annotation
       "alb.ingress.kubernetes.io/group.name" = local.alb_group_name
@@ -138,19 +138,10 @@ resource "aws_route53_record" "app" {
 
   alias {
     name = kubernetes_ingress_v1.app_ingress_tls.status[0].load_balancer[0].ingress[0].hostname
-    # name = data.aws_lb.ingress.dns_name
-    zone_id                = data.aws_lb.ingress.zone_id
+    zone_id                = data.aws_lb_hosted_zone_id.alb.id
     evaluate_target_health = true
   }
 }
-
-
-
-data "aws_lb" "ingress" {
-  tags = {
-    Name = local.ingress_name
-    # kubernetes_ingress_v1.app_ingress_tls.name
-  }
-
-  depends_on = [kubernetes_ingress_v1.app_ingress_tls]
+data "aws_lb_hosted_zone_id" "alb" {
+  load_balancer_type = "application"
 }

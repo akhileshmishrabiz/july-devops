@@ -1,8 +1,10 @@
 name: prod 3tier app deploy to EKS
 
 on:
-  # push
-  workflow_dispatch
+  # push:
+  #   tags:
+  #     - main
+  workflow_dispatch:
 
 env:
   ENVIRONMENT: prod

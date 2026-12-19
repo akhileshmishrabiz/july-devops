@@ -1,0 +1,20 @@
+# postgres-exporter runs in the app namespace so it can read postgres-secret.
+config:
+  datasource:
+    host: postgres-0.postgres.3-tier-app.svc.cluster.local
+    port: "5432"
+    database: devops_learning
+    sslmode: disable
+    userSecret:
+      name: postgres-secret
+      key: POSTGRES_USER
+    passwordSecret:
+      name: postgres-secret
+      key: POSTGRES_PASSWORD
+serviceMonitor:
+  enabled: true
+  interval: 15s
+resources:
+  requests:
+    cpu: 20m
+    memory: 48Mi

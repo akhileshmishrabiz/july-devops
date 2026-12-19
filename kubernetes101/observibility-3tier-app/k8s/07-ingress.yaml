@@ -1,0 +1,19 @@
+# App → http://localhost. An explicit host matters: ingress-nginx does not
+# record metrics for requests that hit its catch-all (host-less) server.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: app
+  namespace: 3-tier-app
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: localhost
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port: { name: http }

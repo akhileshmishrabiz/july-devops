@@ -1,0 +1,26 @@
+# Tell Prometheus (prometheus-operator) to scrape /metrics on both app tiers.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: backend
+  namespace: 3-tier-app
+spec:
+  selector:
+    matchLabels: { app: backend }
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: frontend
+  namespace: 3-tier-app
+spec:
+  selector:
+    matchLabels: { app: frontend }
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s

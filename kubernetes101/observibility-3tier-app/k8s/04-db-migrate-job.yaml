@@ -1,0 +1,40 @@
+# Runs migrations + seed once, before the backend scales out (avoids two
+# replicas racing on migrate.sh). Re-run with: kubectl -n 3-tier-app delete job db-migrate && kubectl apply -f k8s/04-db-migrate-job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-migrate
+  namespace: 3-tier-app
+spec:
+  backoffLimit: 4
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app: db-migrate
+    spec:
+      restartPolicy: OnFailure
+      initContainers:
+        - name: wait-for-database
+          image: postgres:13
+          command:
+            - /bin/sh
+            - -c
+            - |
+              until pg_isready -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USERNAME"; do
+                echo "waiting for postgres at $DB_HOST:$DB_PORT"; sleep 3
+              done
+          envFrom:
+            - configMapRef: { name: app-config }
+            - secretRef: { name: app-secret }
+      containers:
+        - name: migrate
+          image: backend:local
+          imagePullPolicy: Never
+          command: ["/bin/bash", "-c", "./migrate.sh"]
+          envFrom:
+            - configMapRef: { name: app-config }
+            - secretRef: { name: app-secret }
+          env:
+            - name: PROMETHEUS_MULTIPROC_DIR   # not needed for a one-shot job
+              value: ""

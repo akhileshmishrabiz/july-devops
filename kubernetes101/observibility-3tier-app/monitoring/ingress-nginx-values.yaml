@@ -1,0 +1,38 @@
+# ingress-nginx tuned for kind: runs on the ingress-ready control-plane node
+# and binds host ports 80/443 (mapped to your laptop by kind-config.yaml).
+controller:
+  hostPort:
+    enabled: true
+  service:
+    type: NodePort
+  nodeSelector:
+    ingress-ready: "true"
+    kubernetes.io/os: linux
+  tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+      effect: NoSchedule
+  publishService:
+    enabled: false
+  extraArgs:
+    publish-status-address: localhost
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 0
+  ingressClassResource:
+    default: true
+  # JSON access logs -> easy to query in Loki with `| json`
+  config:
+    log-format-escape-json: "true"
+    log-format-upstream: '{"time":"$time_iso8601","logger":"ingress-nginx","remote_addr":"$remote_addr","method":"$request_method","host":"$host","path":"$uri","status":$status,"bytes_sent":$bytes_sent,"duration_s":$request_time,"upstream":"$proxy_upstream_name","upstream_status":"$upstream_status","upstream_duration_s":"$upstream_response_time","request_id":"$req_id","user_agent":"$http_user_agent"}'
+  # Edge golden signals: nginx_ingress_controller_requests / _request_duration_seconds
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi

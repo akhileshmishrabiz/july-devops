@@ -6,10 +6,18 @@ provider "kubernetes" {
 
 provider "helm" {
   kubernetes = {
-  host                   = data.aws_eks_cluster.cluster.endpoint
-  cluster_ca_certificate = base64decode(data.aws_eks_cluster.cluster.certificate_authority[0].data)
-  token                  = data.aws_eks_cluster_auth.cluster.token
+    host                   = data.aws_eks_cluster.cluster.endpoint
+    cluster_ca_certificate = base64decode(data.aws_eks_cluster.cluster.certificate_authority[0].data)
+    token                  = data.aws_eks_cluster_auth.cluster.token
   }
+}
+
+# ArgoCD on the dev cluster (behind the ALB ingress, so use grpc-web over 443)
+provider "argocd" {
+  server_addr = local.argocd_server_addr
+  username    = local.argocd_username
+  password    = local.argocd_password
+  grpc_web    = true
 }
 
 # get the cluster details from where its deployed
