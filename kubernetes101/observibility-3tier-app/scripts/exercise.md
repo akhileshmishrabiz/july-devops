@@ -14,7 +14,6 @@ saturation) to spot and debug problems.
 > ```bash
 > cd ~/projects/july-devops/kubernetes101/observibility-3tier-app
 > ```
-
 ---
 
 ## Part 0: Prerequisites

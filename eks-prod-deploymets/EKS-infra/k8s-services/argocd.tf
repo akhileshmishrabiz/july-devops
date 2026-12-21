@@ -103,11 +103,6 @@ resource "kubernetes_ingress_v1" "argocd_ingress_tls" {
 
 
 
-data "aws_route53_zone" "main" {
-  name         = var.domain_name
-  private_zone = false
-}
-
 # Create the certificate
 
 resource "aws_acm_certificate" "argocd" {

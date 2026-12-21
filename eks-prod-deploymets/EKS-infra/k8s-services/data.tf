@@ -14,6 +14,10 @@ data "aws_iam_openid_connect_provider" "eks" {
   url = data.aws_eks_cluster.cluster.identity[0].oidc[0].issuer
 }
 
+data "aws_route53_zone" "main" {
+  name         = var.domain_name
+  private_zone = false
+}
 # data "aws_subnet_ids" "eks_subnet_ids" {
 #   vpc_id = data.aws_vpc.eks_vpc.id
 # }

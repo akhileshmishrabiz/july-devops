@@ -22,3 +22,24 @@ variable "argocd_namespace" {
 variable "domain_name" {
   default = "livingdevops.org"
 }
+
+
+variable "enable_monitoring" {
+  description = "Deploy kube-prometheus-stack + Loki on this cluster. Defaults to true only when env == platform_env (dev)."
+  type        = bool
+  default     = null
+  nullable    = true
+}
+
+
+variable "karpenter_namespace" {
+  default = "kube-system"
+}
+
+variable "karpenter_sa" {
+  default = "karpenter"
+}
+
+variable "karpenter_version" {
+  default = "1.5.0"
+}
